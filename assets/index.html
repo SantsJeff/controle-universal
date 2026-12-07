@@ -1,0 +1,41 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Controle</title>
+<style>
+:root{--bg:#E6EAED;--sf:#F8F9FA;--ink:#1B2127;--mut:#5E6B75;--ac:#0A8F9C;--acf:#fff;--ln:#CBD3D9;--bad:#C93843}
+@media(prefers-color-scheme:dark){:root{--bg:#12171A;--sf:#1C2328;--ink:#E7ECEF;--mut:#8D9AA4;--ac:#3CC8D6;--acf:#08262A;--ln:#2B353C;--bad:#FF7A82}}
+*{box-sizing:border-box}body{margin:0;padding:18px 16px 30px;font:500 16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1{margin:0 0 4px;font-size:24px}#msg{color:var(--mut);margin:0 0 12px}
+.r{display:flex;gap:8px;margin:8px 0}.r>*{flex:1}
+.b,input{font:inherit;font-weight:700;color:var(--ink);background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:13px 10px;min-height:50px}
+input{font-weight:500}.p{background:var(--ac);color:var(--acf);border-color:var(--ac)}.d{color:var(--bad)}
+.dp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+#tvs .b{display:block;width:100%;margin:6px 0;text-align:left}
+</style></head><body>
+<h1>Controle de TV</h1><p id="msg">Toque em Buscar TVs.</p>
+<div class="r"><button class="b p" id="scan">Buscar TVs</button></div><div id="tvs"></div>
+<div class="r"><input id="ip" placeholder="IP da TV, ex.: 192.168.0.25"><button class="b" id="go">Conectar</button></div>
+<div id="pair" hidden><div class="r"><input id="code" maxlength="6" placeholder="Código da TV"><button class="b p" id="ok">Parear</button></div></div>
+<div id="rc" hidden>
+<div class="r"><button class="b d" data-k="POWER">Ligar / desligar</button><button class="b" data-k="VOLUME_MUTE">Mudo</button></div>
+<div class="r"><button class="b" data-k="VOLUME_DOWN">Volume −</button><button class="b" data-k="VOLUME_UP">Volume +</button></div>
+<div class="r"><button class="b" data-k="CHANNEL_DOWN">Canal −</button><button class="b" data-k="CHANNEL_UP">Canal +</button></div>
+<div class="dp"><span></span><button class="b" data-k="DPAD_UP">▲</button><span></span><button class="b" data-k="DPAD_LEFT">◀</button><button class="b p" data-k="DPAD_CENTER">OK</button><button class="b" data-k="DPAD_RIGHT">▶</button><span></span><button class="b" data-k="DPAD_DOWN">▼</button><span></span></div>
+<div class="r"><button class="b" data-k="BACK">Voltar</button><button class="b" data-k="HOME">Início</button><button class="b" data-k="MEDIA_PLAY_PAUSE">Play / pausa</button></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);let host=null,seen={};
+const msg=t=>$('#msg').textContent=t;
+function ready(){$('#pair').hidden=true;$('#rc').hidden=false;msg('Conectado.')}
+window.onNative=(ev,d)=>{
+if(ev==='tv'&&!seen[d.host]){seen[d.host]=1;const b=document.createElement('button');b.className='b';b.dataset.h=d.host;b.textContent=d.name+' · '+d.host;$('#tvs').appendChild(b);msg('Toque na sua TV.')}
+if(ev==='scan_end'&&!Object.keys(seen).length)msg('Nenhuma TV encontrada. Digite o IP abaixo.');
+if(ev==='connect'){if(!d.ok)return msg(d.msg);if(d.msg==='PAIR'){$('#pair').hidden=false;return msg('Olhe a TV: apareceu um código.')}ready()}
+if(ev==='pair'){d.ok?ready():msg(d.msg)}
+if(ev==='key'&&!d.ok)msg(d.msg)};
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+if(t.dataset.h){host=t.dataset.h;msg('Conectando…');Native.connect(host)}
+else if(t.dataset.k&&host)Native.key(host,t.dataset.k)});
+$('#scan').onclick=()=>{seen={};$('#tvs').textContent='';msg('Procurando TVs na rede…');Native.scan()};
+$('#go').onclick=()=>{const v=$('#ip').value.trim();if(v){host=v;msg('Conectando…');Native.connect(v)}};
+$('#ok').onclick=()=>Native.pair(host,$('#code').value.trim());
+</script></body></html>
